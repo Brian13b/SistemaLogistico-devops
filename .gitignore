@@ -1,0 +1,7 @@
+.env
+*.key
+*.pem
+config/secret*
+*.log
+
+002-backup.sql
