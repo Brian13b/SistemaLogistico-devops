@@ -5,3 +5,4 @@ config/secret*
 *.log
 
 002-backup.sql
+003-backup-seguimiento.sql
