@@ -1,8 +1,18 @@
-.env
+# Certificados de facturación - NUNCA subir al repositorio
+facturacion-certs/
+facturacion-certs/**/*
+*.crt
 *.key
-*.pem
-config/secret*
-*.log
+*.p12
+*.pfx
+
+# Logs
+facturacion-logs/
+facturacion-cache/
+
+# Variables de entorno
+.env
+.env.local
 
 002-backup.sql
 003-backup-seguimiento.sql

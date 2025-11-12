@@ -30,19 +30,23 @@ services:
       db:
         condition: service_healthy
 
-#  facturacion:
-#    build: ../SistemaLogistico-facturacion
-#    command: uvicorn src.main:app --host 0.0.0.0 --port 8003
-#    ports:
-#      - "8003:8003"
-#    env_file:
-#      - .env
-#    environment:
-#      DATABASE_URL: ${DATABASE_URL}
-#    restart: unless-stopped
-#    depends_on:
-#      db:
-#        condition: service_healthy
+  facturacion:
+    build: ../SistemaLogistico-facturacion
+    command: uvicorn src.api_main:app --host 0.0.0.0 --port 8003
+    ports:
+      - "8003:8003"
+    env_file:
+      - .env
+    environment:
+      DATABASE_URL_FACTURACION: ${DATABASE_URL_FACTURACION}
+    volumes:
+      - ./facturacion-certs:/app/certs:ro
+      - ./facturacion-logs:/app/logs
+      - ./facturacion-cache:/app/cache
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
 
   tracking-backend:
     build: ../SistemaLogistico-tracking/backend
@@ -77,10 +81,14 @@ services:
       - "${GATEWAY_PORT}:${GATEWAY_PORT}"
     env_file:
       - .env
+    environment:
+      GESTION_SERVICE_URL: ${GESTION_SERVICE_URL:-http://backend:8001}
+      FACTURACION_SERVICE_URL: ${FACTURACION_SERVICE_URL:-http://facturacion:8003}
+      TRACKING_SERVICE_URL: ${TRACKING_SERVICE_URL:-http://tracking-backend:8002}
     restart: unless-stopped
     depends_on:
       - backend
-#      - facturacion
+      - facturacion
       - tracking-backend
 
   frontend:
