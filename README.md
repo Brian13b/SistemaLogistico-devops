@@ -131,13 +131,10 @@ Para que el servicio de facturación funcione correctamente, necesitas:
 Una vez desplegado, los servicios estarán disponibles en:
 
 - **Frontend**: http://localhost:5173
-- **API Gateway**: http://localhost:${GATEWAY_PORT}
+- **API Gateway**: http://localhost:8000
 - **Backend Principal**: http://localhost:8001
 - **Facturación**: http://localhost:8003
 - **Tracking Backend**: http://localhost:8002
-- **Documentación API Facturación**: http://localhost:8003/docs
+- **Facturación**: http://localhost:8003
 
 ---
-
-## Contribuciones
-Documentar cambios en este README y en `docker-compose.yml`. Abrir issues/PRs en el repositorio principal para coordinar cambios de infraestructura.
