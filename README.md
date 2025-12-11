@@ -1,140 +1,78 @@
-# SistemaLogistico - DevOps (Infraestructura)
+# 🛠️ Sistema Logístico - DevOps e Infraestructura
 
-Este módulo contiene la orquestación y configuración necesaria para desplegar localmente todos los microservicios del Sistema Logístico utilizando Docker Compose.
+![Docker](https://img.shields.io/badge/Container-Docker-blue)
+![Orchestration](https://img.shields.io/badge/Orchestration-Docker%20Compose-orange)
+
+Este repositorio centraliza la **infraestructura como código (IaC)** necesaria para orquestar y desplegar el ecosistema completo del **Sistema Logístico**. Utiliza **Docker Compose** para levantar simultáneamente todos los microservicios, bases de datos y redes necesarias para el entorno de desarrollo local.
 
 ---
 
-## 🚀 Características
-- Despliegue unificado de todos los servicios del sistema logístico
-- Base de datos PostgreSQL con inicialización automática
-- Servicios incluidos:
-  - PostgreSQL Database
-  - Backend principal (puerto 8001)
-  - Facturación AFIP (puerto 8003)
-  - Tracking Backend (puerto 8002)
-  - TCP Server
-  - API Gateway
-  - Frontend (puerto 5173)
+## 🌟 Características
+- **Despliegue Unificado:** Un solo comando para Backend, Frontend, Gateway, Facturación y Tracking.
+- **Base de Datos:** Inicialización automática de PostgreSQL y sus esquemas.
+- **Gestión de Volúmenes:** Persistencia de datos y montaje de certificados para facturación.
+- **Configuración Centralizada:** Manejo de variables de entorno mediante `.env`.
+
+---
+
+## 🏗️ Servicios Orquestados
+
+| Servicio | Puerto Interno | Puerto Expuesto | Descripción |
+| :--- | :--- | :--- | :--- |
+| **Frontend** | 80 | `5173` | Interfaz de usuario React. |
+| **API Gateway** | 8000 | `8000` | Punto de entrada principal. |
+| **Backend Core** | 8000 | `8001` | Lógica de negocio. |
+| **Tracking Backend** | 8000 | `8002` | API de datos GPS. |
+| **Facturación** | 8000 | `8003` | Servicio SOAP AFIP. |
+| **TCP Server** | 8080 | `8080` | Recepción de tramas GPS. |
+| **Base de Datos** | 5432 | `5432` | PostgreSQL. |
 
 ---
 
 ## 📋 Prerrequisitos
 - Docker y Docker Compose instalados.
-- Acceso a los siguientes módulos (rutas relativas):
-  - ../SistemaLogistico-backend/Backend
-  - ../SistemaLogistico-tracking/*
-  - ../SistemaLogistico-gateway
-  - ../SistemaLogistico-frontend/sistema_gestion_frontend
-  - ../SistemaLogistico-facturacion 
+- Acceso a los repositorios de los módulos (Backend, Tracking, Gateway, Frontend, Facturación).
 
 ---
 
 ## ⚙️ Configuración
-
-### Variables de Entorno
-  ``` bash
-  # Database
-  POSTGRES_USER=tu_usuario
-  POSTGRES_PASSWORD=tu_password_seguro
-  POSTGRES_DB=logistica_db
-
-  # Backend Connections
-  DATABASE_URL_BACKEND=postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB}
-  DATABASE_URL_TRACKING=postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB}
-
-  # Gateway
-  GATEWAY_HOST=gateway
-  GATEWAY_PORT=3000
-
-  # TCP Server
-  TCP_SERVER_PORT=8080
-
-  # JWT
-  JWT_SECRET_KEY=tu_clave_secreta_muy_segura
-  JWT_EXPIRE_MINUTES=60
-
-  # Facturación (AFIP)
-  AFIP_CUIT=20123456789
-  AFIP_CERT_PATH=/app/certs/certificado.crt
-  AFIP_KEY_PATH=/app/certs/clave_privada.key
-  AFIP_TESTING=True
-  DEFAULT_SALES_POINT=1
-  DATABASE_URL_FACTURACION=postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@db:5432/facturacion
-  ```
+1.  Asegúrate de tener configuradas las variables de entorno en tu archivo `.env`.
+    * Ejemplos clave: `POSTGRES_USER`, `JWT_SECRET_KEY`, `AFIP_CUIT`, `TCP_SERVER_PORT`.
+2.  Para facturación: Coloca tus certificados (`certificado.crt`, `clave_privada.key`) en la carpeta `facturacion-certs/` que se crea automáticamente.
 
 ---
 
 ## 🚀 Despliegue Rápido
 
-### Iniciar todos los servicios:
-  ``` powershell
-  # Desde la carpeta del proyecto
-  cd e:\TUP\Gestion-Flotas\SistemaLogistico-devops
-
-  # Desplegar en segundo plano
-  docker compose up -d --build
-  ```
-
-### Verificar el estado:
-  ``` powershell
-  # Ver logs específicos
-  docker compose logs -f backend
-  docker compose logs -f facturacion
-  docker compose logs -f tracking-backend
-  docker compose logs -f tcp-server
-
-  # Ver estado de todos los servicios
-  docker compose ps
-  ```
-
-### Detener servicios:
-  ```powershell
-  # Detener y eliminar contenedores
-  docker compose down
-
-  # Detener y eliminar contenedores + volúmenes
-  docker compose down -v
-  ```
+### Iniciar servicios
+```bash
+docker compose up -d --build
+```
+### Verificar estado
+```bash
+docker compose ps
+```
+### Ver logs (EJ. Facturacion)
+```bash
+docker compose logs -f facturacion
+```
+### Detener servicios
+```bash
+docker compose down
+```
 
 ---
-
-## 🗄️ Base de Datos
-
-Los scripts dentro de `init-db/` se ejecutan automáticamente la primera vez que se crea el volumen de Postgres (`db_data`). Revisar y modificar esos scripts si necesita cargar datos iniciales o esquemas adicionales.
-
-### Health Check
-El servicio de base de datos incluye health check. Los demás servicios esperan a que PostgreSQL esté "healthy" antes de iniciar.
-
-## 📋 Configuración de Facturación
-
-Para que el servicio de facturación funcione correctamente, necesitas:
-
-1. **Certificados AFIP**: Coloca tus certificados en la carpeta `facturacion-certs/` (se crea automáticamente):
-   - `certificado.crt`: Certificado de AFIP
-   - `clave_privada.key`: Clave privada
-
-2. **Variables de entorno**: Asegúrate de tener configuradas en tu `.env`:
-   - `AFIP_CUIT`: Tu CUIT
-   - `AFIP_CERT_PATH`: Ruta al certificado (en Docker: `/app/certs/certificado.crt`)
-   - `AFIP_KEY_PATH`: Ruta a la clave privada (en Docker: `/app/certs/clave_privada.key`)
-   - `AFIP_TESTING`: `True` para homologación, `False` para producción
-
-3. **Volúmenes**: El docker-compose monta automáticamente:
-   - `./facturacion-certs:/app/certs:ro` - Certificados (solo lectura)
-   - `./facturacion-logs:/app/logs` - Logs de facturación
-   - `./facturacion-cache:/app/cache` - Cache de tokens AFIP
-
-**Nota**: Los directorios `facturacion-certs`, `facturacion-logs` y `facturacion-cache` se crean automáticamente en la carpeta `SistemaLogistico-devops/` al iniciar los servicios.
 
 ## 🌐 URLs de los Servicios
-
-Una vez desplegado, los servicios estarán disponibles en:
-
-- **Frontend**: http://localhost:5173
-- **API Gateway**: http://localhost:8000
-- **Backend Principal**: http://localhost:8001
-- **Facturación**: http://localhost:8003
-- **Tracking Backend**: http://localhost:8002
-- **Facturación**: http://localhost:8003
+Una vez desplegado:
+- **Frontend:** http://localhost:5173
+- **API Gateway:** http://localhost:8000
+- **Backend Principal:** http://localhost:8001
+- **Facturación:** http://localhost:8003
+- **Tracking Backend:** http://localhost:8002
 
 ---
+
+## 👤 Autor
+
+**Brian Battauz** *Backend & Frontend Developer* [GitHub Profile](https://github.com/Brian13b)
