@@ -49,10 +49,6 @@ services:
       GESTION_SERVICE_URL: http://backend:8001
       # Homologación. Pasar a producción es una decisión explícita.
       AFIP_TESTING: ${AFIP_TESTING:-True}
-      COMPANY_NAME: ${COMPANY_NAME:-Empresa de prueba}
-      COMPANY_ADDRESS: ${COMPANY_ADDRESS:-Domicilio de prueba}
-      COMPANY_IIBB: ${COMPANY_IIBB:-000-000000-0}
-      COMPANY_START_DATE: ${COMPANY_START_DATE:-01/01/2000}
     volumes:
       - ./facturacion-certs:/app/certs:ro
       - ./facturacion-cache:/app/cache

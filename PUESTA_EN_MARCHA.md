@@ -41,7 +41,7 @@ El simulador genera datos inventados. No reemplaza la prueba con un equipo real.
 | Gateway | `GESTION_SERVICE_URL`, `TRACKING_SERVICE_URL`, `FACTURACION_SERVICE_URL`, `JWT_SECRET_KEY` | `ALLOWED_ORIGINS`, `LOGIN_MAX_ATTEMPTS`, `LOGIN_WINDOW_SECONDS` |
 | Tracking API | `DATABASE_URL`, `JWT_SECRET_KEY` (**nueva**), `TRACKER_API_KEY` (**nueva**) | `DB_SSL=disable` (solo local), `ALLOWED_ORIGINS` |
 | Servidor TCP | `BACKEND_URL_TRACKING`, `API_KEY` (igual a `TRACKER_API_KEY`) | `ALLOWED_DEVICES`, `TCP_PORT` |
-| Facturación | `DATABASE_URL`, `JWT_SECRET_KEY` (**nueva**), `AFIP_CUIT`, certificado y clave | `AFIP_TESTING`, `AFIP_CERT_PATH`, `AFIP_KEY_PATH`, `COMPANY_*` |
+| Facturación | `DATABASE_URL`, `JWT_SECRET_KEY` (**nueva**), `AFIP_CUIT`, certificado y clave | `AFIP_TESTING`, `AFIP_CERT_PATH`, `AFIP_KEY_PATH` |
 | Frontend | `VITE_API_URL` | `VITE_FACTURACION_API_URL` |
 
 `JWT_SECRET_KEY` tiene que ser **la misma** en gestión, gateway, tracking y facturación.
@@ -78,6 +78,6 @@ Antes de desplegar esta rama:
 1. Respaldo de las dos bases.
 2. Base de gestión: ejecutar `SistemaLogistico-backend/backend/migrations/sql/001_clientes.sql`.
 3. Base de facturación: ejecutar `SistemaLogistico-facturacion/migrations/001_datos_receptor.sql`.
-4. En facturación, cargar `COMPANY_NAME`, `COMPANY_ADDRESS`, `COMPANY_IIBB` y `COMPANY_START_DATE` (dd/mm/aaaa). Sin ellas el PDF responde error 503.
+4. Después de desplegar, cargar en **Facturación → Datos de mi empresa** la razón social, el domicilio, Ingresos Brutos y el inicio de actividades. Sin ellos el PDF responde error 503.
 5. En facturación, cargar también `GESTION_SERVICE_URL` (la misma URL de gestión que usa el gateway). Sin ella no se pueden registrar cobros.
 6. Desplegar facturación, gestión, gateway y frontend en la misma ventana: la versión anterior del frontend no puede emitir contra la facturación nueva (faltan razón social y domicilio).
