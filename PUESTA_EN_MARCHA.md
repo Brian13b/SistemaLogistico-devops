@@ -69,3 +69,15 @@ La tabla `emisiones` de facturación se crea sola al iniciar.
 `GET /api/facturas/emisiones/pendientes` lista las emisiones sin resolver y `POST /api/facturas/emisiones/{id}/recuperar` consulta a ARCA y completa o descarta. Mientras haya una sin resolver no se puede emitir otra.
 
 La protección contra dos emisiones simultáneas supone **una sola instancia** de facturación con un solo proceso.
+
+
+## Clientes y facturas vinculadas (rama feature/clientes-facturacion)
+
+Antes de desplegar esta rama:
+
+1. Respaldo de las dos bases.
+2. Base de gestión: ejecutar `SistemaLogistico-backend/backend/migrations/sql/001_clientes.sql`.
+3. Base de facturación: ejecutar `SistemaLogistico-facturacion/migrations/001_datos_receptor.sql`.
+4. En facturación, cargar `COMPANY_NAME`, `COMPANY_ADDRESS`, `COMPANY_IIBB` y `COMPANY_START_DATE` (dd/mm/aaaa). Sin ellas el PDF responde error 503.
+5. En facturación, cargar también `GESTION_SERVICE_URL` (la misma URL de gestión que usa el gateway). Sin ella no se pueden registrar cobros.
+6. Desplegar facturación, gestión, gateway y frontend en la misma ventana: la versión anterior del frontend no puede emitir contra la facturación nueva (faltan razón social y domicilio).

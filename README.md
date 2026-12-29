@@ -8,6 +8,7 @@ Este repositorio centraliza la **infraestructura como código (IaC)** necesaria 
 ---
 
 ## 🌟 Características
+
 - **Despliegue Unificado:** Un solo comando para Backend, Frontend, Gateway, Facturación y Tracking.
 - **Base de Datos:** Inicialización automática de PostgreSQL y sus esquemas.
 - **Gestión de Volúmenes:** Persistencia de datos y montaje de certificados para facturación.
@@ -30,33 +31,42 @@ Este repositorio centraliza la **infraestructura como código (IaC)** necesaria 
 ---
 
 ## 📋 Prerrequisitos
+
 - Docker y Docker Compose instalados.
 - Acceso a los repositorios de los módulos (Backend, Tracking, Gateway, Frontend, Facturación).
 
 ---
 
 ## ⚙️ Configuración
-1.  Asegúrate de tener configuradas las variables de entorno en tu archivo `.env`.
+
+1. Asegúrate de tener configuradas las variables de entorno en tu archivo `.env`.
     * Ejemplos clave: `POSTGRES_USER`, `JWT_SECRET_KEY`, `AFIP_CUIT`, `TCP_SERVER_PORT`.
-2.  Para facturación: Coloca tus certificados (`certificado.crt`, `clave_privada.key`) en la carpeta `facturacion-certs/` que se crea automáticamente.
+2. Para facturación: Coloca tus certificados (`certificado.crt`, `clave_privada.key`) en la carpeta `facturacion-certs/` que se crea automáticamente.
 
 ---
 
 ## 🚀 Despliegue Rápido
 
 ### Iniciar servicios
+
 ```bash
 docker compose up -d --build
 ```
+
 ### Verificar estado
+
 ```bash
 docker compose ps
 ```
+
 ### Ver logs (EJ. Facturacion)
+
 ```bash
 docker compose logs -f facturacion
 ```
+
 ### Detener servicios
+
 ```bash
 docker compose down
 ```
@@ -64,7 +74,9 @@ docker compose down
 ---
 
 ## 🌐 URLs de los Servicios
+
 Una vez desplegado:
+
 - **Frontend:** http://localhost:5173
 - **API Gateway:** http://localhost:8000
 - **Backend Principal:** http://localhost:8001
