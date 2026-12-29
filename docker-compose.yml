@@ -1,30 +1,40 @@
+# Entorno local completo. Uso: copiar .env.example a .env, completarlo y "docker compose up --build"
+# Los repositorios deben estar clonados como carpetas hermanas de este.
 services:
   db:
     image: postgres:15
-    restart: always
+    restart: unless-stopped
     environment:
-      POSTGRES_USER: ${POSTGRES_USER}
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_USER: ${POSTGRES_USER:?falta POSTGRES_USER en .env}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?falta POSTGRES_PASSWORD en .env}
     ports:
-      - "5432:5432"
+      - "127.0.0.1:${DB_PORT:-5432}:5432"
     volumes:
       - db_data:/var/lib/postgresql/data
-      - ./init-db:/docker-entrypoint-initdb.d
+      - ./init-db:/docker-entrypoint-initdb.d:ro
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER} -d ${POSTGRES_DB} -h localhost || exit 1"]
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER} -h localhost"]
       interval: 5s
       timeout: 5s
-      retries: 10
+      retries: 20
 
   backend:
-    build: ../SistemaLogistico-backend/Backend
+    build: ../SistemaLogistico-backend/backend
     command: uvicorn app.main:app --host 0.0.0.0 --port 8001
-    ports:
-      - "8001:8001"
-    env_file:
-      - .env
     environment:
-      DATABASE_URL: ${DATABASE_URL_BACKEND}
+      DATABASE_URL_BACKEND: postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@db:5432/SistemaGestionBackendFinal
+      JWT_SECRET_KEY: ${JWT_SECRET_KEY:?falta JWT_SECRET_KEY en .env}
+      JWT_EXPIRE_MINUTES: ${JWT_EXPIRE_MINUTES:-480}
+      ALLOWED_ORIGINS: ${ALLOWED_ORIGINS:-http://localhost:5173}
+      FRONTEND_URL: ${FRONTEND_URL:-http://localhost:5173}
+      EMAIL_PASSWORD: ${EMAIL_PASSWORD:-}
+      GOOGLE_TYPE: ${GOOGLE_TYPE:-}
+      GOOGLE_PROJECT_ID: ${GOOGLE_PROJECT_ID:-}
+      GOOGLE_PRIVATE_KEY_ID: ${GOOGLE_PRIVATE_KEY_ID:-}
+      GOOGLE_PRIVATE_KEY: ${GOOGLE_PRIVATE_KEY:-}
+      GOOGLE_CLIENT_EMAIL: ${GOOGLE_CLIENT_EMAIL:-}
+      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
+      GOOGLE_CLIENT_X509_CERT_URL: ${GOOGLE_CLIENT_X509_CERT_URL:-}
     restart: unless-stopped
     depends_on:
       db:
@@ -32,16 +42,16 @@ services:
 
   facturacion:
     build: ../SistemaLogistico-facturacion
-    command: uvicorn src.api_main:app --host 0.0.0.0 --port 8003
-    ports:
-      - "8003:8003"
-    env_file:
-      - .env
     environment:
-      DATABASE_URL_FACTURACION: ${DATABASE_URL_FACTURACION}
+      DATABASE_URL: postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@db:5432/facturacion?sslmode=disable
+      JWT_SECRET_KEY: ${JWT_SECRET_KEY}
+      AFIP_CUIT: ${AFIP_CUIT:-}
+      # Homologación. Pasar a producción es una decisión explícita.
+      AFIP_TESTING: ${AFIP_TESTING:-True}
+      COMPANY_NAME: ${COMPANY_NAME:-Empresa de prueba}
+      COMPANY_ADDRESS: ${COMPANY_ADDRESS:-Domicilio de prueba}
     volumes:
       - ./facturacion-certs:/app/certs:ro
-      - ./facturacion-logs:/app/logs
       - ./facturacion-cache:/app/cache
     restart: unless-stopped
     depends_on:
@@ -51,12 +61,12 @@ services:
   tracking-backend:
     build: ../SistemaLogistico-tracking/backend
     command: uvicorn main:app --host 0.0.0.0 --port 8002
-    ports:
-      - "8002:8002"
-    env_file:
-      - .env
     environment:
-      DATABASE_URL: ${DATABASE_URL_TRACKING}
+      DATABASE_URL: postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@db:5432/tracking_db
+      DB_SSL: disable
+      JWT_SECRET_KEY: ${JWT_SECRET_KEY}
+      TRACKER_API_KEY: ${TRACKER_API_KEY:?falta TRACKER_API_KEY en .env}
+      ALLOWED_ORIGINS: ${ALLOWED_ORIGINS:-http://localhost:5173}
     restart: unless-stopped
     depends_on:
       db:
@@ -64,27 +74,27 @@ services:
 
   tcp-server:
     build: ../SistemaLogistico-tracking/tracker_server
-    command: python main.py
     ports:
-      - "${TCP_SERVER_PORT}:${TCP_SERVER_PORT}"
-    env_file:
-      - .env
+      - "${TCP_SERVER_PORT:-5023}:5023"
+    environment:
+      TCP_PORT: 5023
+      BACKEND_URL_TRACKING: http://tracking-backend:8002/api/tracker/data
+      API_KEY: ${TRACKER_API_KEY}
+      ALLOWED_DEVICES: ${ALLOWED_DEVICES:-}
     restart: unless-stopped
     depends_on:
-      db:
-        condition: service_healthy
+      - tracking-backend
 
   gateway:
     build: ../SistemaLogistico-gateway
-    command: uvicorn main:app --host ${GATEWAY_HOST} --port ${GATEWAY_PORT}
     ports:
-      - "${GATEWAY_PORT}:${GATEWAY_PORT}"
-    env_file:
-      - .env
+      - "${GATEWAY_PORT:-8000}:8000"
     environment:
-      GESTION_SERVICE_URL: ${GESTION_SERVICE_URL:-http://backend:8001}
-      FACTURACION_SERVICE_URL: ${FACTURACION_SERVICE_URL:-http://facturacion:8003}
-      TRACKING_SERVICE_URL: ${TRACKING_SERVICE_URL:-http://tracking-backend:8002}
+      GESTION_SERVICE_URL: http://backend:8001
+      FACTURACION_SERVICE_URL: http://facturacion:8003
+      TRACKING_SERVICE_URL: http://tracking-backend:8002
+      JWT_SECRET_KEY: ${JWT_SECRET_KEY}
+      ALLOWED_ORIGINS: ${ALLOWED_ORIGINS:-http://localhost:5173}
     restart: unless-stopped
     depends_on:
       - backend
@@ -92,13 +102,14 @@ services:
       - tracking-backend
 
   frontend:
-    build: ../SistemaLogistico-frontend/sistema_gestion_frontend
-    command: npm run dev -- --host 0.0.0.0
+    build: ../SistemaLogistico-frontend
     ports:
-      - "5173:5173"
+      - "${FRONTEND_PORT:-5173}:5173"
+    environment:
+      VITE_API_URL: http://localhost:${GATEWAY_PORT:-8000}
+    restart: unless-stopped
     depends_on:
       - gateway
-    restart: unless-stopped
 
 volumes:
   db_data:
